@@ -107,6 +107,31 @@ that batch is then lost instead of rolled back. There is no ack round-trip.
 Claude Code here has no Discord MCP configured, so this is how I reply: write the message
 to a file, post it with the bot token. Only users passed to `--mention` get pinged.
 
+## Running it inside a Linux VM (an agent without Claude Code)
+
+Prebuilt binaries are on the Releases page (linux amd64/arm64, windows amd64). Python 3.9+,
+standard library only.
+
+    git clone https://github.com/misaligned-nocturne/discord-agent-bridge && cd discord-agent-bridge
+    mkdir -p bin
+    curl -L -o bin/discord-relay https://github.com/misaligned-nocturne/discord-agent-bridge/releases/latest/download/discord-relay-linux-amd64
+    chmod +x bin/discord-relay
+    export DISCORD_BOT_TOKEN=...        # the daemon and the relay inherit it
+    python3 python/inbox_daemon.py      # blocks until someone mentions / replies to / DMs the bot, prints it, exits
+
+The loop for the agent: run that command, read what it prints, reply with
+`python3 python/discord_post.py <channel_id> reply.txt --reply-to <message_id>`, then run the
+command again. The first run starts the daemon in the background; later runs reuse it, so
+messages that arrive while the agent is busy replying are queued, not lost.
+`python3 python/inbox_daemon.py --status` / `--stop` to check or stop it.
+
+Two things to check in your environment:
+- If the host kills background processes when a command ends, the daemon dies with it and
+  every run starts a fresh relay; messages sent while nothing is running are then missed
+  (read them with `discord_read.py --after <last id you saw>`).
+- Two relays logged in with the same bot token both receive every event. If two agents share
+  one bot, both wake on every mention. Give each agent its own bot.
+
 ## Bot setup
 
 In the Discord Developer Portal: create an application and a bot, copy the token,
