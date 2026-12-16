@@ -1,0 +1,6 @@
+bin/
+*.exe
+.env
+__pycache__/
+.inbox_token
+.inbox.log
