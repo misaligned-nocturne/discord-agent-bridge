@@ -106,6 +106,10 @@ def _bind_kill_on_close_job(log_fn) -> None:
 
         kernel32.CreateJobObjectW.restype = wintypes.HANDLE
         kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        # Without argtypes ctypes passes handles as C int and 64-bit handle values overflow
+        kernel32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
         job = kernel32.CreateJobObjectW(None, None)
         if not job:
             return
